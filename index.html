@@ -81,6 +81,11 @@
         <p id="results-loading" class="status" role="status">Loading your results…</p>
         <p id="results-empty" class="muted" hidden>The sandbox patient has no matching observations.</p>
         <ul id="results-list" class="result-list" aria-live="polite"></ul>
+        <details class="footer">
+          <summary>Troubleshooting details</summary>
+          <p id="diagnostic-count" class="muted">Waiting for observation search…</p>
+          <p id="diagnostic-codes" class="muted"></p>
+        </details>
       </section>
       <p class="footer"><a href="./" id="sign-out">Sign out</a></p>
     </section>
@@ -119,6 +124,7 @@
         return searchObservations(client, client.patient.id)
           .then(function (observations) {
             renderResults(observations);
+            renderDiagnostics(observations);
           })
           .catch(function (error) {
             document.getElementById("results-loading").hidden = true;
@@ -279,8 +285,46 @@
     function observationCode(observation) {
       var coding = observation && observation.code && Array.isArray(observation.code.coding)
         ? observation.code.coding : [];
-      var match = coding.filter(function (item) { return item && item.system === "http://loinc.org"; })[0];
+      var supportedCodes = ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"];
+      var match = coding.filter(function (item) {
+        return item && item.system === "http://loinc.org" && supportedCodes.indexOf(item.code) !== -1;
+      })[0] || coding.filter(function (item) {
+        return item && item.system === "http://loinc.org";
+      })[0];
       return match ? match.code : "";
+    }
+
+    // This exposes only resource counts and LOINC codes, not patient identity or values.
+    // The student can share these details to identify missing sandbox measurements.
+    function renderDiagnostics(observations) {
+      var codes = {};
+      observations.forEach(function (observation) {
+        var coding = observation && observation.code && Array.isArray(observation.code.coding)
+          ? observation.code.coding : [];
+        coding.forEach(function (item) {
+          if (item && item.system === "http://loinc.org" && item.code) {
+            codes[item.code] = (codes[item.code] || 0) + 1;
+          }
+        });
+        if (Array.isArray(observation && observation.component)) {
+          observation.component.forEach(function (component) {
+            var componentCoding = component && component.code && Array.isArray(component.code.coding)
+              ? component.code.coding : [];
+            componentCoding.forEach(function (item) {
+              if (item && item.system === "http://loinc.org" && item.code) {
+                codes[item.code] = (codes[item.code] || 0) + 1;
+              }
+            });
+          });
+        }
+      });
+      var summary = Object.keys(codes).sort().map(function (code) {
+        return code + " (" + codes[code] + ")";
+      });
+      document.getElementById("diagnostic-count").textContent =
+        "Observation resources returned: " + observations.length;
+      document.getElementById("diagnostic-codes").textContent =
+        summary.length ? "LOINC codes found: " + summary.join(", ") : "No LOINC-coded observations were returned.";
     }
 
     // This reads valueQuantity.value and valueQuantity.unit (or code) from a result.

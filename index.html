@@ -130,19 +130,31 @@
       });
     }
 
-    // This requests only the listed LOINC codes for the authorized patient ID.
-    // It reads the Observation search Bundle entries; the student should see only
-    // results belonging to the patient who completed SMART sign-in.
+    // This requests Observations for the authorized patient without a server-side
+    // code filter, because some FHIR sandboxes handle combined token filters unevenly.
+    // It follows every result page; the student should see matching LOINC results
+    // even when the sandbox places them on a later page.
     function searchObservations(client, patientId) {
-      var codes = [
-        "8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"
-      ].map(function (code) { return "http://loinc.org|" + code; }).join(",");
-      var query = "Observation?patient=" + encodeURIComponent(patientId)
-        + "&code=" + encodeURIComponent(codes) + "&_count=100";
+      var query = "Observation?patient=" + encodeURIComponent(patientId) + "&_count=100";
       return client.request(query).then(function (bundle) {
-        return ((bundle && bundle.entry) || [])
-          .map(function (entry) { return entry && entry.resource; })
-          .filter(function (resource) { return resource && resource.resourceType === "Observation"; });
+        return collectObservationPages(client, bundle, []);
+      });
+    }
+
+    // This collects Observation resources from each FHIR Bundle page and follows
+    // its next link until the search is complete; the student should see all results
+    // available for the signed-in patient, not only the first page.
+    function collectObservationPages(client, bundle, observations) {
+      var entries = (bundle && Array.isArray(bundle.entry)) ? bundle.entry : [];
+      entries.forEach(function (entry) {
+        var resource = entry && entry.resource;
+        if (resource && resource.resourceType === "Observation") observations.push(resource);
+      });
+      var hasNext = bundle && Array.isArray(bundle.link)
+        && bundle.link.some(function (link) { return link && link.relation === "next"; });
+      if (!hasNext) return Promise.resolve(observations);
+      return client.nextPage(bundle).then(function (nextBundle) {
+        return collectObservationPages(client, nextBundle, observations);
       });
     }
 

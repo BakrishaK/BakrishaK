@@ -35,6 +35,11 @@
     .result-name { font-weight: 650; }
     .result-value { text-align: right; font-weight: 650; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
     .result-date { grid-column: 1 / -1; color: #526176; font-size: .9rem; }
+    .record-list { margin: 0; padding: 0; list-style: none; }
+    .record-item { padding: .9rem 0; border-top: 1px solid #e3e8ef; }
+    .record-item:first-child { border-top: 0; padding-top: .15rem; }
+    .record-item strong { display: block; }
+    .record-meta { color: #526176; font-size: .92rem; }
     .muted { color: #526176; }
     .status { padding: .85rem 1rem; border-radius: 8px; background: #edf3f9; color: #243c58; }
     .error { margin-top: 1rem; padding: .85rem 1rem; border: 1px solid #bd7777; border-radius: 8px; background: #fff7f7; color: #762424; }
@@ -107,6 +112,18 @@
           <p id="diagnostic-codes" class="muted"></p>
         </details>
       </section>
+
+      <section class="panel" aria-labelledby="allergies-heading">
+        <h2 id="allergies-heading">Allergies</h2>
+        <p id="allergies-loading" class="status" role="status">Loading allergies…</p>
+        <ul id="allergies-list" class="record-list" aria-live="polite"></ul>
+      </section>
+
+      <section class="panel" aria-labelledby="immunizations-heading">
+        <h2 id="immunizations-heading">Immunizations</h2>
+        <p id="immunizations-loading" class="status" role="status">Loading immunizations…</p>
+        <ul id="immunizations-list" class="record-list" aria-live="polite"></ul>
+      </section>
       <p class="footer"><a href="./" id="sign-out">Sign out</a></p>
     </section>
 
@@ -132,6 +149,137 @@
         if (cameBackFromAuth) showError("We could not load your patient record. " + safeError(error));
       });
 
+    // This searches one FHIR resource type for the signed-in patient and follows
+    // every Bundle page; only records belonging to this patient are displayed.
+    function searchPatientResources(client, resourceType, patientId) {
+      var query = resourceType + "?patient=" + encodeURIComponent(patientId) + "&_count=100";
+      return client.request(query).then(function (bundle) {
+        return collectResourcePages(client, bundle, resourceType, []);
+      });
+    }
+
+    // This collects resources from paginated FHIR search Bundles.
+    function collectResourcePages(client, bundle, resourceType, resources) {
+      var entries = bundle && Array.isArray(bundle.entry) ? bundle.entry : [];
+      entries.forEach(function (entry) {
+        var resource = entry && entry.resource;
+        if (resource && resource.resourceType === resourceType) resources.push(resource);
+      });
+      var hasNext = bundle && Array.isArray(bundle.link)
+        && bundle.link.some(function (link) { return link && link.relation === "next"; });
+      if (!hasNext) return Promise.resolve(resources);
+      return client.nextPage(bundle).then(function (nextBundle) {
+        return collectResourcePages(client, nextBundle, resourceType, resources);
+      });
+    }
+
+    // This displays allergy name, clinical status, verification status, and reactions.
+    function renderAllergies(allergies) {
+      var list = document.getElementById("allergies-list");
+      list.textContent = "";
+      var loading = document.getElementById("allergies-loading");
+      loading.hidden = true;
+      if (!allergies.length) {
+        loading.hidden = false;
+        loading.className = "muted";
+        loading.textContent = "No allergy records were found for this patient.";
+        return;
+      }
+      allergies.sort(function (a, b) {
+        return String(resourceDate(b)).localeCompare(String(resourceDate(a)));
+      }).forEach(function (allergy) {
+        var item = document.createElement("li");
+        item.className = "record-item";
+        var name = allergy.code && (allergy.code.text || codingDisplay(allergy.code.coding))
+          || "Allergy not specified";
+        appendRecordText(item, name, "record-name");
+        var details = [];
+        var clinical = conceptText(allergy.clinicalStatus);
+        var verification = conceptText(allergy.verificationStatus);
+        if (clinical) details.push("Clinical status: " + clinical);
+        if (verification) details.push("Verification: " + verification);
+        if (allergy.criticality) details.push("Criticality: " + allergy.criticality);
+        var reactions = Array.isArray(allergy.reaction) ? allergy.reaction : [];
+        reactions.forEach(function (reaction) {
+          var manifestations = Array.isArray(reaction.manifestation)
+            ? reaction.manifestation.map(function (m) {
+                return m.text || codingDisplay(m.coding) || "";
+              }).filter(Boolean) : [];
+          if (manifestations.length) details.push("Reaction: " + manifestations.join(", "));
+          if (reaction.severity) details.push("Severity: " + reaction.severity);
+        });
+        if (details.length) appendRecordText(item, details.join(" • "), "record-meta");
+        if (resourceDate(allergy)) appendRecordText(item, "Recorded: " + formatDate(resourceDate(allergy)), "record-meta");
+        list.appendChild(item);
+      });
+    }
+
+    // This displays vaccine name, date, status, dose, and lot when available.
+    function renderImmunizations(immunizations) {
+      var list = document.getElementById("immunizations-list");
+      list.textContent = "";
+      var loading = document.getElementById("immunizations-loading");
+      loading.hidden = true;
+      if (!immunizations.length) {
+        loading.hidden = false;
+        loading.className = "muted";
+        loading.textContent = "No immunization records were found for this patient.";
+        return;
+      }
+      immunizations.sort(function (a, b) {
+        return String(resourceDate(b)).localeCompare(String(resourceDate(a)));
+      }).forEach(function (record) {
+        var item = document.createElement("li");
+        item.className = "record-item";
+        var vaccine = record.vaccineCode && (record.vaccineCode.text || codingDisplay(record.vaccineCode.coding))
+          || "Vaccine not specified";
+        appendRecordText(item, vaccine, "record-name");
+        var details = [];
+        if (record.status) details.push("Status: " + record.status);
+        var date = resourceDate(record);
+        if (date) details.push("Date: " + formatDate(date));
+        if (record.doseQuantity && record.doseQuantity.value != null) {
+          details.push("Dose: " + record.doseQuantity.value + (record.doseQuantity.unit ? " " + record.doseQuantity.unit : ""));
+        }
+        if (record.lotNumber) details.push("Lot: " + record.lotNumber);
+        if (record.primarySource === true) details.push("Primary source");
+        if (details.length) appendRecordText(item, details.join(" • "), "record-meta");
+        list.appendChild(item);
+      });
+    }
+
+    // These helpers safely format FHIR CodeableConcepts and dates as text.
+    function codingDisplay(codings) {
+      if (!Array.isArray(codings)) return "";
+      var coding = codings.filter(function (item) { return item && item.display; })[0]
+        || codings.filter(function (item) { return item && item.code; })[0];
+      return coding ? (coding.display || coding.code || "") : "";
+    }
+
+    function conceptText(concept) {
+      return concept && (concept.text || codingDisplay(concept.coding)) || "";
+    }
+
+    function resourceDate(resource) {
+      return resource && (resource.recordedDate || resource.onsetDateTime
+        || resource.occurrenceDateTime || resource.occurrenceString || resource.date
+        || resource.meta && resource.meta.lastUpdated) || "";
+    }
+
+    function appendRecordText(parent, value, className) {
+      var node = document.createElement("div");
+      node.className = className;
+      node.textContent = value;
+      parent.appendChild(node);
+    }
+
+    function setSectionMessage(id, message) {
+      var node = document.getElementById(id);
+      node.hidden = false;
+      node.className = "muted";
+      node.textContent = message;
+    }
+
     // This reads the authorized patient's resource, then requests their Observations.
     // It reads the patient's identity fields and keeps them visible if the result search
     // fails; the student should see identity details plus results or a readable error.
@@ -141,15 +289,23 @@
       document.getElementById("results-loading").hidden = false;
       return client.patient.read().then(function (patient) {
         renderIdentity(patient);
-        return searchObservations(client, client.patient.id)
-          .then(function (observations) {
+        var patientId = client.patient.id;
+        return Promise.all([
+          searchObservations(client, patientId).then(function (observations) {
             renderResults(observations);
             renderDiagnostics(observations);
-          })
-          .catch(function (error) {
-            document.getElementById("results-loading").hidden = true;
-            showError("Your identity was loaded, but your results could not be retrieved. " + safeError(error));
-          });
+          }).catch(function (error) {
+            setSectionMessage("results-loading", "Results could not be loaded: " + safeError(error));
+          }),
+          searchPatientResources(client, "AllergyIntolerance", patientId).then(renderAllergies)
+            .catch(function (error) {
+              setSectionMessage("allergies-loading", "Allergies could not be loaded: " + safeError(error));
+            }),
+          searchPatientResources(client, "Immunization", patientId).then(renderImmunizations)
+            .catch(function (error) {
+              setSectionMessage("immunizations-loading", "Immunizations could not be loaded: " + safeError(error));
+            })
+        ]);
       }).catch(function (error) {
         showError("We could not load your patient identity. " + safeError(error));
         throw error;

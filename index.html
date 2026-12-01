@@ -36,6 +36,7 @@
     .result-value { text-align: right; font-weight: 650; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
     .result-date { grid-column: 1 / -1; color: #526176; font-size: .9rem; }
     .record-list { margin: 0; padding: 0; list-style: none; }
+    .record-item .record-name { font-weight: 650; }
     .record-item { padding: .9rem 0; border-top: 1px solid #e3e8ef; }
     .record-item:first-child { border-top: 0; padding-top: .15rem; }
     .record-item strong { display: block; }
@@ -111,6 +112,24 @@
           <p id="diagnostic-count" class="muted">Waiting for observation search…</p>
           <p id="diagnostic-codes" class="muted"></p>
         </details>
+      </section>
+
+      <section class="panel" aria-labelledby="all-results-heading">
+        <h2 id="all-results-heading">All recorded results</h2>
+        <p id="all-results-loading" class="status" role="status">Loading all results…</p>
+        <ul id="all-results-list" class="record-list" aria-live="polite"></ul>
+      </section>
+
+      <section class="panel" aria-labelledby="medications-heading">
+        <h2 id="medications-heading">Medications</h2>
+        <p id="medications-loading" class="status" role="status">Loading medications…</p>
+        <ul id="medications-list" class="record-list" aria-live="polite"></ul>
+      </section>
+
+      <section class="panel" aria-labelledby="problems-heading">
+        <h2 id="problems-heading">Health problems</h2>
+        <p id="problems-loading" class="status" role="status">Loading health problems…</p>
+        <ul id="problems-list" class="record-list" aria-live="polite"></ul>
       </section>
 
       <section class="panel" aria-labelledby="allergies-heading">
@@ -248,6 +267,98 @@
       });
     }
 
+    // This displays medication orders, including status, instructions, and dates.
+    function renderMedications(records) {
+      var list = document.getElementById("medications-list");
+      list.textContent = "";
+      var loading = document.getElementById("medications-loading");
+      loading.hidden = true;
+      if (!records.length) {
+        setSectionMessage("medications-loading", "No medication records were found for this patient.");
+        return;
+      }
+      records.sort(function (a, b) {
+        return String(b.authoredOn || "").localeCompare(String(a.authoredOn || ""));
+      }).forEach(function (record) {
+        var item = document.createElement("li");
+        item.className = "record-item";
+        var medication = record.medicationCodeableConcept
+          ? conceptText(record.medicationCodeableConcept)
+          : record.medicationReference && record.medicationReference.display || "Medication not specified";
+        appendRecordText(item, medication || "Medication not specified", "record-name");
+        var details = [];
+        if (record.status) details.push("Status: " + record.status);
+        if (record.intent) details.push("Type: " + record.intent);
+        if (record.authoredOn) details.push("Ordered: " + formatDate(record.authoredOn));
+        (Array.isArray(record.dosageInstruction) ? record.dosageInstruction : []).forEach(function (dose) {
+          if (dose.text) details.push("Instructions: " + dose.text);
+          else if (dose.patientInstruction) details.push("Instructions: " + dose.patientInstruction);
+        });
+        if (details.length) appendRecordText(item, details.join(" • "), "record-meta");
+        list.appendChild(item);
+      });
+    }
+
+    // This displays diagnoses and health conditions from the patient's Condition records.
+    function renderProblems(records) {
+      var list = document.getElementById("problems-list");
+      list.textContent = "";
+      var loading = document.getElementById("problems-loading");
+      loading.hidden = true;
+      if (!records.length) {
+        setSectionMessage("problems-loading", "No health problem records were found for this patient.");
+        return;
+      }
+      records.sort(function (a, b) {
+        return String(resourceDate(b)).localeCompare(String(resourceDate(a)));
+      }).forEach(function (record) {
+        var item = document.createElement("li");
+        item.className = "record-item";
+        var name = record.code && conceptText(record.code) || "Health problem not specified";
+        appendRecordText(item, name, "record-name");
+        var details = [];
+        var clinical = conceptText(record.clinicalStatus);
+        var verification = conceptText(record.verificationStatus);
+        if (clinical) details.push("Clinical status: " + clinical);
+        if (verification) details.push("Verification: " + verification);
+        if (record.severity) details.push("Severity: " + conceptText(record.severity));
+        var date = resourceDate(record);
+        if (date) details.push("Recorded: " + formatDate(date));
+        if (details.length) appendRecordText(item, details.join(" • "), "record-meta");
+        list.appendChild(item);
+      });
+    }
+
+    // This displays all returned patient Observations, not just the four featured measures.
+    function renderAllResults(observations) {
+      var list = document.getElementById("all-results-list");
+      list.textContent = "";
+      var loading = document.getElementById("all-results-loading");
+      loading.hidden = true;
+      if (!observations.length) {
+        setSectionMessage("all-results-loading", "No result records were found for this patient.");
+        return;
+      }
+      observations.sort(function (a, b) {
+        return dateScore(b) - dateScore(a);
+      }).forEach(function (record) {
+        var item = document.createElement("li");
+        item.className = "record-item";
+        var name = record.code && conceptText(record.code) || "Result not specified";
+        appendRecordText(item, name, "record-name");
+        var details = [];
+        if (record.valueQuantity) details.push("Result: " + quantityText(record));
+        else if (record.valueString) details.push("Result: " + record.valueString);
+        else if (record.valueCodeableConcept) details.push("Result: " + conceptText(record.valueCodeableConcept));
+        else if (record.valueBoolean != null) details.push("Result: " + (record.valueBoolean ? "Yes" : "No"));
+        if (record.status) details.push("Status: " + record.status);
+        var date = observationDate(record);
+        if (date) details.push("Date: " + formatDate(date));
+        if (details.length) appendRecordText(item, details.join(" • "), "record-meta");
+        list.appendChild(item);
+      });
+    }
+
     // These helpers safely format FHIR CodeableConcepts and dates as text.
     function codingDisplay(codings) {
       if (!Array.isArray(codings)) return "";
@@ -304,6 +415,18 @@
           searchPatientResources(client, "Immunization", patientId).then(renderImmunizations)
             .catch(function (error) {
               setSectionMessage("immunizations-loading", "Immunizations could not be loaded: " + safeError(error));
+            }),
+          searchPatientResources(client, "MedicationRequest", patientId).then(renderMedications)
+            .catch(function (error) {
+              setSectionMessage("medications-loading", "Medications could not be loaded: " + safeError(error));
+            }),
+          searchPatientResources(client, "Condition", patientId).then(renderProblems)
+            .catch(function (error) {
+              setSectionMessage("problems-loading", "Health problems could not be loaded: " + safeError(error));
+            }),
+          searchObservations(client, patientId).then(renderAllResults)
+            .catch(function (error) {
+              setSectionMessage("all-results-loading", "All results could not be loaded: " + safeError(error));
             })
         ]);
       }).catch(function (error) {

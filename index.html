@@ -263,8 +263,30 @@
     // This finds the newest separate Observation for a component code by its result
     // date; the student should see that value when the server does not return a panel.
     function latestByCode(observations, code) {
-      return observations.filter(function (item) { return observationCode(item) === code; })
-        .sort(function (a, b) { return dateScore(b) - dateScore(a); })[0] || null;
+      var matches = [];
+      observations.forEach(function (observation) {
+        if (observationCode(observation) === code && observation.valueQuantity
+            && observation.valueQuantity.value != null) {
+          matches.push(observation);
+        }
+        var components = Array.isArray(observation && observation.component)
+          ? observation.component : [];
+        components.forEach(function (component) {
+          var coding = component && component.code && Array.isArray(component.code.coding)
+            ? component.code.coding : [];
+          var matchesCode = coding.some(function (item) {
+            return item && item.system === "http://loinc.org" && item.code === code;
+          });
+          if (matchesCode && component.valueQuantity && component.valueQuantity.value != null) {
+            matches.push({
+              valueQuantity: component.valueQuantity,
+              effectiveDateTime: observation.effectiveDateTime,
+              issued: observation.issued
+            });
+          }
+        });
+      });
+      return matches.sort(function (a, b) { return dateScore(b) - dateScore(a); })[0] || null;
     }
 
     // This reads a BP component's valueQuantity and unit from the panel; the student

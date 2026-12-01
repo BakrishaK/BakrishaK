@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#f5f7fa">
   <title>Patient record | SMART Patient App</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <style>
     :root {
       color-scheme: light;
@@ -38,6 +39,13 @@
     .status { padding: .85rem 1rem; border-radius: 8px; background: #edf3f9; color: #243c58; }
     .error { margin-top: 1rem; padding: .85rem 1rem; border: 1px solid #bd7777; border-radius: 8px; background: #fff7f7; color: #762424; }
     .footer { margin-top: 1.5rem; font-size: .95rem; }
+    .qr-panel { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1rem; }
+    .qr-panel button { border: 0; border-radius: 8px; padding: .7rem 1rem; background: #1457a6; color: #fff; font: inherit; font-weight: 650; cursor: pointer; }
+    .qr-panel button:hover { background: #0e4383; }
+    .qr-content { flex-basis: 100%; }
+    #qr-code { display: inline-block; padding: .75rem; background: #fff; border: 1px solid #d8e0e9; border-radius: 8px; }
+    #qr-code img, #qr-code canvas { display: block; max-width: 100%; height: auto; }
+
     [hidden] { display: none !important; }
     @media (max-width: 480px) {
       main { padding-top: 1.5rem; }
@@ -55,6 +63,18 @@
       <h1>Patient record</h1>
       <p class="intro">Your identity details and recent recorded results.</p>
     </header>
+
+    <section class="panel qr-panel" aria-labelledby="qr-heading">
+      <div>
+        <h2 id="qr-heading">Open this app on your phone</h2>
+        <p class="muted">Show a QR code that links to this website. Scan it with your phone camera.</p>
+      </div>
+      <button type="button" id="qr-toggle" aria-expanded="false" aria-controls="qr-content">Show QR Code</button>
+      <div id="qr-content" class="qr-content" hidden>
+        <div id="qr-code" role="img" aria-label="QR code linking to this patient record app"></div>
+        <p id="qr-message" class="muted" role="status">This code opens the app website; it does not contain patient information.</p>
+      </div>
+    </section>
 
     <section id="signed-out" class="panel" aria-labelledby="welcome-heading">
       <h2 id="welcome-heading">Sign in to view your record</h2>
@@ -426,6 +446,32 @@
       node.hidden = false;
       node.textContent = message;
     }
+
+    // This creates a QR code for the public app URL only, never for patient data.
+    // The student should be able to scan it with a phone and open the website.
+    document.getElementById("qr-toggle").addEventListener("click", function () {
+      var content = document.getElementById("qr-content");
+      var button = document.getElementById("qr-toggle");
+      var opening = content.hidden;
+      content.hidden = !opening;
+      button.textContent = opening ? "Hide QR Code" : "Show QR Code";
+      button.setAttribute("aria-expanded", String(opening));
+      if (opening && !document.getElementById("qr-code").hasChildNodes()) {
+        if (typeof QRCode === "undefined") {
+          document.getElementById("qr-message").textContent =
+            "The QR code library could not load. Check your internet connection and refresh the page.";
+          return;
+        }
+        new QRCode(document.getElementById("qr-code"), {
+          text: "https://bakrishak.github.io/BakrishaK/",
+          width: 220,
+          height: 220,
+          colorDark: "#172334",
+          colorLight: "#ffffff",
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      }
+    });
 
     document.getElementById("sign-out").addEventListener("click", function (event) {
       event.preventDefault();

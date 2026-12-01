@@ -100,7 +100,7 @@
       { key: "height", label: "Height", code: "8302-2" },
       { key: "bloodPressure", label: "Blood pressure", code: "85354-9" },
       { key: "hdl", label: "HDL", code: "2085-9" },
-      { key: "ldl", label: "LDL", code: "13457-7" }
+      { key: "ldl", label: "LDL", codes: ["13457-7", "18262-6"] }
     ];
 
     // This starts the existing SMART sign-in session, requests the signed-in Patient,
@@ -224,7 +224,8 @@
           "8302-2": "height",
           "85354-9": "bloodPressure",
           "2085-9": "hdl",
-          "13457-7": "ldl"
+          "13457-7": "ldl",
+          "18262-6": "ldl"
         })[code];
         if (!key) return;
         if (!selected[key] || dateScore(observation) > dateScore(selected[key])) {
@@ -285,7 +286,7 @@
     function observationCode(observation) {
       var coding = observation && observation.code && Array.isArray(observation.code.coding)
         ? observation.code.coding : [];
-      var supportedCodes = ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"];
+      var supportedCodes = ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7", "18262-6"];
       var match = coding.filter(function (item) {
         return item && item.system === "http://loinc.org" && supportedCodes.indexOf(item.code) !== -1;
       })[0] || coding.filter(function (item) {

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f4f7fb">
+  <title>StrokeCare Connect | Patient Dashboard</title>
+  <style>
+    :root{--navy:#17324d;--blue:#2563a6;--blue2:#eaf2fb;--teal:#168477;--ink:#243447;--muted:#64748b;--line:#dce5ee;--bg:#f4f7fb;--white:#fff;--gold:#fff4d6}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+    button,input,select,textarea{font:inherit}button{cursor:pointer}
+    .topbar{background:var(--navy);color:#fff;padding:18px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+    .brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:12px;background:#fff;color:var(--blue);display:grid;place-items:center;font-weight:800;font-size:21px}
+    .brand h1{font-size:20px;margin:0;line-height:1.15}.brand p{margin:3px 0 0;color:#d6e4f2;font-size:12px}
+    .top-actions{display:flex;align-items:center;gap:10px}.role-label{font-size:12px;color:#d6e4f2}
+    .role-select{border:1px solid #7890a8;background:#24445f;color:#fff;border-radius:8px;padding:8px 10px}
+    main{max-width:1180px;margin:0 auto;padding:24px}
+    .demo{background:var(--gold);border:1px solid #f0d58c;color:#654d16;padding:11px 14px;border-radius:10px;margin-bottom:20px;font-size:13px}
+    .welcome{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:20px}.welcome h2{font-size:25px;margin:0;color:var(--navy)}.welcome p{margin:5px 0 0;color:var(--muted)}
+    .button{border:0;border-radius:9px;padding:10px 15px;background:var(--blue);color:#fff;font-weight:650}.button:hover{filter:brightness(.94)}.button.secondary{background:#fff;color:var(--blue);border:1px solid #c8d8e8}.button.teal{background:var(--teal)}
+    .grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}.card{background:var(--white);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 3px 12px rgba(30,55,80,.035)}
+    .profile{grid-column:span 8}.status-card{grid-column:span 4}.wide{grid-column:span 12}.half{grid-column:span 6}
+    .card h3{font-size:16px;color:var(--navy);margin:0 0 14px}.profile-head{display:flex;gap:14px;align-items:center;margin-bottom:16px}.avatar{height:54px;width:54px;border-radius:50%;background:var(--blue2);color:var(--blue);display:grid;place-items:center;font-weight:800;font-size:18px}
+    .profile-head h3{margin:0 0 2px;font-size:18px}.subtle{color:var(--muted);font-size:13px}
+    .facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.fact span{display:block;color:var(--muted);font-size:12px}.fact strong{display:block;margin-top:3px;font-size:14px;overflow-wrap:anywhere}
+    .status-line{display:flex;align-items:center;gap:8px;margin:5px 0 13px}.dot{height:9px;width:9px;border-radius:50%;background:#d49b27}.pill{display:inline-block;padding:4px 9px;border-radius:99px;background:#edf3fa;color:#315b82;font-size:12px;font-weight:650}.pill.pending{background:#fff4d6;color:#805c11}.pill.good{background:#e5f5ef;color:#176b53}
+    .status-card p{color:var(--muted);font-size:13px;margin:0 0 12px}.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat{background:#f6f9fc;padding:10px;border-radius:9px}.stat strong{display:block;font-size:20px;color:var(--navy)}.stat span{font-size:11px;color:var(--muted)}
+    .section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.section-head h3{margin:0}
+    .device-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.device{border:1px solid var(--line);border-radius:12px;padding:15px;display:flex;gap:14px;align-items:flex-start}.device-icon{width:48px;height:48px;flex:none;border-radius:12px;background:var(--blue2);display:grid;place-items:center;font-size:24px}.device h4{margin:0 0 4px;color:var(--navy)}.device p{margin:0 0 10px;color:var(--muted);font-size:13px}
+    .list{list-style:none;padding:0;margin:0}.list li{padding:10px 0;border-top:1px solid #edf1f5;display:flex;justify-content:space-between;gap:12px}.list li:first-child{border-top:0}.list small{display:block;color:var(--muted);font-size:12px}.list strong{font-size:13px}
+    .doctor{display:flex;gap:12px;align-items:center}.doctor .avatar{border-radius:12px}.doctor p{margin:2px 0;color:var(--muted);font-size:13px}
+    .actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}
+    .notice{padding:12px 14px;border-radius:10px;background:#eff6ff;color:#315b82;font-size:13px;margin-top:12px}
+    .form-panel{display:none;margin-top:16px;border-top:1px solid var(--line);padding-top:16px}.form-panel.open{display:block}.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field label{display:block;font-size:12px;font-weight:650;color:#506176;margin-bottom:5px}.field input,.field select,.field textarea{width:100%;border:1px solid #cbd6e2;border-radius:8px;padding:9px;background:#fff;color:var(--ink)}.field textarea{min-height:75px;resize:vertical}.field.full{grid-column:1/-1}
+    .footer{color:var(--muted);font-size:12px;text-align:center;margin:24px 0 6px}
+    @media(max-width:800px){.profile,.status-card,.half{grid-column:span 12}.facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:560px){.topbar{padding:14px;align-items:flex-start}.top-actions{flex-direction:column;align-items:flex-end}.role-label{display:none}main{padding:16px}.welcome{display:block}.welcome .button{margin-top:12px}.device-grid,.form-grid{grid-template-columns:1fr}.facts{grid-template-columns:1fr 1fr}.device{padding:12px}}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><div class="logo" aria-hidden="true">SC</div><div><h1>StrokeCare Connect</h1><p>Supporting recovery through coordinated care</p></div></div>
+    <div class="top-actions"><span class="role-label">View as</span><select class="role-select" id="roleSelect" aria-label="Choose dashboard view"><option value="patient">Patient</option><option value="specialist">Healthcare Specialist</option></select></div>
+  </header>
+  <main>
+    <div class="demo"><strong>Class project demonstration:</strong> This page uses fictional sample information only. Do not enter real patient information. It is a front-end prototype and is not connected to a secure medical record, prescription system, or CRM.</div>
+    <section class="welcome">
+      <div><h2 id="welcomeTitle">Welcome back, Jordan</h2><p id="welcomeText">Here is an overview of your health information and rehabilitation device requests.</p></div>
+      <button class="button" id="requestTop">＋ Request a device</button>
+    </section>
+    <div class="grid">
+      <section class="card profile">
+        <h3>Patient Profile</h3>
+        <div class="profile-head"><div class="avatar">JS</div><div><h3>Jordan Smith</h3><div class="subtle">Sample patient profile · Patient ID: SC-10024</div></div></div>
+        <div class="facts">
+          <div class="fact"><span>Date of birth</span><strong>April 15, 1958</strong></div>
+          <div class="fact"><span>Age</span><strong>68 years</strong></div>
+          <div class="fact"><span>Phone</span><strong>(555) 010-2020</strong></div>
+          <div class="fact"><span>Stroke history</span><strong>Ischemic CVA · 2024</strong></div>
+          <div class="fact"><span>Primary doctor</span><strong>Dr. Taylor Morgan</strong></div>
+          <div class="fact"><span>Care focus</span><strong>Hand and foot mobility</strong></div>
+        </div>
+      </section>
+      <section class="card status-card">
+        <h3>Care Overview</h3>
+        <div class="status-line"><span class="dot"></span><span class="pill pending">Specialist review pending</span></div>
+        <p>Sample progress summary for the current DME coordination workflow.</p>
+        <div class="stat-grid"><div class="stat"><strong>2</strong><span>Device requests</span></div><div class="stat"><strong>1</strong><span>Doctor listed</span></div><div class="stat"><strong>4</strong><span>Chart sections</span></div></div>
+      </section>
+      <section class="card wide">
+        <div class="section-head"><h3>Robotic Rehabilitation Device Requests</h3><span class="pill">DME coordination</span></div>
+        <div class="device-grid">
+          <article class="device"><div class="device-icon" aria-hidden="true">🖐️</div><div><h4>Robotic Hand Rehabilitation Device</h4><p>Assistive glove or hand exoskeleton designed to support hand and finger movement exercises.</p><span class="pill pending" id="handStatus">Awaiting specialist review</span></div></article>
+          <article class="device"><div class="device-icon" aria-hidden="true">🦶</div><div><h4>Robotic Foot Rehabilitation Device</h4><p>Assistive foot and ankle rehabilitation device designed to support guided movement and mobility exercises.</p><span class="pill pending" id="footStatus">Awaiting specialist review</span></div></article>
+        </div>
+        <div class="notice">A licensed healthcare professional must determine whether a device is appropriate and provide any required signed order. A request in this prototype is not a prescription or approval.</div>
+        <div class="actions"><button class="button" id="requestDevice">＋ Add / update device request</button><button class="button secondary" id="showDetails">View request details</button></div>
+        <div class="form-panel" id="requestForm">
+          <h3>Device Request (Demo)</h3>
+          <form id="deviceForm">
+            <div class="form-grid">
+              <div class="field"><label for="deviceType">Device requested</label><select id="deviceType" required><option value="">Choose a device</option><option>Robotic hand rehabilitation device</option><option>Robotic foot rehabilitation device</option><option>Both hand and foot devices</option></select></div>
+              <div class="field"><label for="requestReason">Reason for request</label><select id="requestReason" required><option value="">Choose a reason</option><option>Hand and finger movement support</option><option>Foot and ankle movement support</option><option>Mobility rehabilitation after stroke</option></select></div>
+              <div class="field full"><label for="requestNotes">Additional notes (fictional demo only)</label><textarea id="requestNotes" placeholder="Add a short note about the requested device"></textarea></div>
+            </div>
+            <div class="actions"><button class="button teal" type="submit">Save demo request</button><button class="button secondary" type="button" id="cancelForm">Cancel</button></div>
+            <p class="subtle" id="formMessage" role="status"></p>
+          </form>
+        </div>
+      </section>
+      <section class="card half">
+        <h3>Medical History</h3>
+        <ul class="list">
+          <li><div><strong>Ischemic stroke (CVA)</strong><small>Recorded: June 2024</small></div><span class="pill">History</span></li>
+          <li><div><strong>Right-side weakness</strong><small>Rehabilitation focus</small></div><span class="pill">Active</span></li>
+          <li><div><strong>Mobility difficulty</strong><small>Sample chart entry</small></div><span class="pill">Active</span></li>
+        </ul>
+      </section>
+      <section class="card half">
+        <h3>Medications & Allergies</h3>
+        <ul class="list">
+          <li><div><strong>Aspirin</strong><small>81 mg · Once daily (sample)</small></div></li>
+          <li><div><strong>Atorvastatin</strong><small>20 mg · Once daily (sample)</small></div></li>
+          <li><div><strong>Allergies</strong><small>No known allergies listed in this demo</small></div></li>
+        </ul>
+      </section>
+      <section class="card half">
+        <h3>Results & Immunizations</h3>
+        <ul class="list">
+          <li><div><strong>Blood pressure</strong><small>Sample result: 128/82 mmHg</small></div></li>
+          <li><div><strong>LDL cholesterol</strong><small>Sample result: 95 mg/dL</small></div></li>
+          <li><div><strong>Immunizations</strong><small>Review vaccination record with care team</small></div></li>
+        </ul>
+      </section>
+      <section class="card half">
+        <h3>Doctor & Insurance Information</h3>
+        <div class="doctor"><div class="avatar">TM</div><div><strong>Dr. Taylor Morgan</strong><p>Neurology · Sample provider information</p><p>Order authorization: Not verified</p></div></div>
+        <ul class="list" style="margin-top:12px"><li><div><strong>Insurance provider</strong><small>Example Health Plan</small></div></li><li><div><strong>Member ID</strong><small>DEMO-000123 (fictional)</small></div></li></ul>
+      </section>
+      <section class="card wide" id="specialistPanel" hidden>
+        <h3>Healthcare Specialist Workspace</h3>
+        <p class="subtle">Use this sample view to review chart sections and collect information for the DME coordination process.</p>
+        <ul class="list"><li><div><strong>Patient chart</strong><small>Demographics, stroke history, medications, allergies, and results</small></div><span class="pill good">Demo available</span></li><li><div><strong>Ordering provider</strong><small>Confirm provider credentials and required signed order outside this prototype</small></div><span class="pill pending">Verification needed</span></li><li><div><strong>CRM handoff</strong><small>Record the required information in an approved CRM workflow</small></div><span class="pill pending">Manual workflow</span></li></ul>
+      </section>
+    </div>
+    <p class="footer">StrokeCare Connect · Educational prototype · All sample patient details are fictional</p>
+  </main>
+  <script>
+    const roleSelect=document.getElementById('roleSelect');
+    const specialistPanel=document.getElementById('specialistPanel');
+    roleSelect.addEventListener('change',()=>{
+      const specialist=roleSelect.value==='specialist';
+      specialistPanel.hidden=!specialist;
+      document.getElementById('welcomeTitle').textContent=specialist?'Specialist dashboard':'Welcome back, Jordan';
+      document.getElementById('welcomeText').textContent=specialist?'Review the sample patient chart and DME coordination information.':'Here is an overview of your health information and rehabilitation device requests.';
+      document.getElementById('requestTop').textContent=specialist?'＋ Add device request':'＋ Request a device';
+    });
+    const formPanel=document.getElementById('requestForm');
+    function openForm(){formPanel.classList.add('open');document.getElementById('deviceType').focus();}
+    document.getElementById('requestTop').addEventListener('click',openForm);
+    document.getElementById('requestDevice').addEventListener('click',openForm);
+    document.getElementById('cancelForm').addEventListener('click',()=>formPanel.classList.remove('open'));
+    document.getElementById('showDetails').addEventListener('click',()=>{
+      alert('Demo request details: Robotic hand device and robotic foot device are both awaiting specialist review. No prescription or approval is recorded.');
+    });
+    document.getElementById('deviceForm').addEventListener('submit',(event)=>{
+      event.preventDefault();
+      const choice=document.getElementById('deviceType').value;
+      if(choice.includes('hand')||choice.includes('Both')){const el=document.getElementById('handStatus');el.textContent='Demo request submitted';el.className='pill good';}
+      if(choice.includes('foot')||choice.includes('Both')){const el=document.getElementById('footStatus');el.textContent='Demo request submitted';el.className='pill good';}
+      document.getElementById('formMessage').textContent='Your demo request was added to this page only. It was not sent to a provider, insurer, or CRM.';
+      document.getElementById('deviceForm').reset();
+    });
+  </script>
+</body>
+</html>

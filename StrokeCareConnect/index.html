@@ -33,6 +33,36 @@
         <section class="panel "><div class="card-head"><span class="symbol" aria-hidden="true">✚</span><h2>Immunizations</h2><span class="count" id="immunizations-count"></span></div><ul id="immunizations"></ul></section>
         <section class="panel "><div class="card-head"><span class="symbol" aria-hidden="true">≋</span><h2>Lab & Test Results</h2><span class="count" id="results-count"></span></div><ul id="results"></ul></section>
       </div>
+      <section class="panel" id="dme-panel">
+        <div class="card-head"><span class="symbol" aria-hidden="true">＋</span><h2>Durable Medical Equipment (DME)</h2></div>
+        <p class="muted">Plan a mobility-related equipment request after a stroke.</p>
+        <p class="notice"><strong>Prototype only.</strong> This form does not create a prescription, submit an insurance claim, or send information to a doctor. Use fictional details only.</p>
+        <form id="dme-form">
+          <div class="field">
+            <label for="dme-device">Equipment requested</label>
+            <select id="dme-device" required>
+              <option value="">Choose equipment</option>
+              <option>Robotic hand rehabilitation device</option>
+              <option>Robotic foot rehabilitation device</option>
+              <option>Both hand and foot devices</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="dme-doctor">Doctor or prescribing clinician</label>
+            <input id="dme-doctor" type="text" placeholder="Enter clinician name (demo only)">
+          </div>
+          <div class="field">
+            <label for="dme-insurance">Insurance provider</label>
+            <input id="dme-insurance" type="text" placeholder="Enter insurance provider (demo only)">
+          </div>
+          <div class="field">
+            <label for="dme-reason">Reason for equipment request</label>
+            <textarea id="dme-reason" placeholder="Briefly describe the mobility support needed"></textarea>
+          </div>
+          <div class="actions"><button type="submit">Save demo request</button></div>
+          <p id="dme-status" class="muted" role="status" aria-live="polite"></p>
+        </form>
+      </section>
       <section class="panel">
         <h2>Share my health summary</h2>
         <p>Create a SMART Health Link with a scannable QR code.</p>
